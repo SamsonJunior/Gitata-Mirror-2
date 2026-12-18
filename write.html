@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story writer – Gitata Mirror</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14284b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="data.js"></script><script src="theme.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="mast"><div class="wrap top"><a class="brand" href="index.html"><span><span class="logo" id="wn">Gitata <span>Mirror</span></span><span class="tag">Story writer (private tool)</span></span></a></div></header>
+<main class="wrap tool">
+<h1 class="pt">Story writer</h1>
+<div class="box"><h2>How to publish</h2>
+<ol><li>Write your story below and click <strong>Add story</strong>. Do the same for events or breaking news if you have any.</li>
+<li>Click <strong>Download updated data.js</strong>.</li>
+<li>On GitHub, open your repository, click <strong>Add file</strong>, then <strong>Upload files</strong>, drag in the new <code>data.js</code> and click <strong>Commit changes</strong>.</li>
+<li>If your story has a photo, upload the photo file to GitHub in the same step. The site updates by itself within a minute.</li></ol></div>
+
+<div class="box"><h2>1. Write a story</h2>
+<label for="t">Headline</label><input id="t">
+<div class="row"><div><label for="c">Section</label><select id="c"></select></div><div><label for="cn">Or type a new section</label><input id="cn" placeholder="For example: Health"></div></div>
+<div class="row"><div><label for="d">Date</label><input id="d" type="date"></div><div><label for="a">Author</label><input id="a"></div></div>
+<label for="s">Summary (one or two sentences)</label><textarea id="s" style="min-height:80px"></textarea>
+<label for="b">Story (leave a blank line between paragraphs)</label><textarea id="b"></textarea>
+<div class="row"><div><label for="i">Photo file name (optional)</label><input id="i" placeholder="For example: cleanup.jpg"></div><div><label for="p">Photo caption (optional)</label><input id="p"></div></div>
+<p><button class="btn" id="addS" type="button">Add story</button> <span id="sm" role="status"></span></p></div>
+
+<div class="box"><h2>2. Breaking news bar</h2><p class="meta">One short message per line. Leave empty to hide the bar.</p>
+<textarea id="br" style="min-height:90px"></textarea></div>
+
+<div class="box"><h2>3. Events</h2>
+<div class="row"><div><label for="ed">Date</label><input id="ed" type="date"></div><div><label for="et">Time</label><input id="et" placeholder="10:00 AM"></div></div>
+<div class="row"><div><label for="en">Event name</label><input id="en"></div><div><label for="ep">Place</label><input id="ep"></div></div>
+<p><button class="btn alt" id="addE" type="button">Add event</button></p><div id="evl"></div></div>
+
+<div class="box"><h2>Stories on the site now</h2><div id="sl"></div></div>
+
+<p><button class="btn" id="dl" type="button">Download updated data.js</button></p>
+<p class="meta">Nothing is published until you upload the downloaded file to GitHub. This page only prepares the file on your device.</p>
+</main>
+<script>
+document.getElementById("wn").innerHTML=SITE.name.split(" ")[0]+" <span>"+SITE.name.split(" ").slice(1).join(" ")+"</span>";
+let arts=ARTICLES.map(a=>Object.assign({},a)),evs=(typeof EVENTS!=="undefined"?EVENTS:[]).map(e=>Object.assign({},e));
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DEF=["Community","Education","Business","Sports","Politics","Announcements"];
+function cats(){const all=[...new Set([...DEF,...arts.map(a=>a.cat)])];$("c").innerHTML=all.map(c=>`<option>${esc(c)}</option>`).join("")}
+function lists(){
+  $("sl").innerHTML=arts.length?arts.map((a,i)=>`<div class="li"><span><strong>${esc(a.title)}</strong><br><span class="meta">${esc(a.cat)} · ${esc(a.date)}</span></span><button type="button" data-ds="${i}">Delete</button></div>`).join(""):'<p class="meta">No stories yet.</p>';
+  $("evl").innerHTML=evs.map((e,i)=>`<div class="li"><span><strong>${esc(e.title)}</strong><br><span class="meta">${esc(e.date)} ${esc(e.time||"")} ${esc(e.place||"")}</span></span><button type="button" data-de="${i}">Delete</button></div>`).join("");
+}
+cats();lists();
+$("d").value=new Date().toISOString().slice(0,10);$("a").value=SITE.editor;
+$("br").value=(typeof BREAKING!=="undefined"?BREAKING:[]).join("\n");
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+$("addS").onclick=()=>{
+  const t=$("t").value.trim(),s=$("s").value.trim(),b=$("b").value.split(/\n\s*\n/).map(x=>x.replace(/\s*\n\s*/g," ").trim()).filter(Boolean);
+  const cat=$("cn").value.trim()||$("c").value;
+  if(!t||!s||!b.length){$("sm").textContent="Please fill in the headline, summary and story.";return}
+  let id=slug(t)||"story";while(arts.some(a=>a.id===id))id+="-2";
+  const a={id,cat,title:t,date:$("d").value,author:$("a").value.trim()||SITE.editor,sum:s,body:b};
+  if($("i").value.trim()){a.img=$("i").value.trim();if($("p").value.trim())a.cap=$("p").value.trim()}
+  arts.push(a);["t","s","b","i","p","cn"].forEach(k=>$(k).value="");cats();lists();
+  $("sm").textContent="Story added. Click Download updated data.js when you are ready.";
+};
+$("addE").onclick=()=>{
+  if(!$("ed").value||!$("en").value.trim())return;
+  evs.push({date:$("ed").value,time:$("et").value.trim(),title:$("en").value.trim(),place:$("ep").value.trim()});
+  ["ed","et","en","ep"].forEach(k=>$(k).value="");lists();
+};
+document.addEventListener("click",e=>{
+  const s=e.target.dataset.ds,v=e.target.dataset.de;
+  if(s!==undefined&&confirm("Delete this story?")){arts.splice(+s,1);cats();lists()}
+  if(v!==undefined){evs.splice(+v,1);lists()}
+});
+$("dl").onclick=()=>{
+  const br=$("br").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  const txt=`/* EDIT THIS FILE: your site details, stories, breaking news and events.
+   Tip: you can also use write.html to update this file without editing code.
+   theme: "navy" (default), "green", "crimson", "purple", "orange" or "black" */
+const SITE=${JSON.stringify(SITE,null,2)};
+const BREAKING=${JSON.stringify(br,null,2)};
+const EVENTS=${JSON.stringify(evs,null,2)};
+const ARTICLES=${JSON.stringify(arts,null,2)};
+`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/javascript"}));a.download="data.js";document.body.appendChild(a);a.click();a.remove();
+};
+</script>
+</body></html>

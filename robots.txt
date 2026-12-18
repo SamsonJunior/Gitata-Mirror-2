@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /write.html
+Sitemap: https://gitata-mirror-2.vercel.app/sitemap.xml
